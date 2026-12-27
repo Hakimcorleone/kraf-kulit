@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Check, Hammer, MessageCircle, Minus, Plus, Ruler, Scissors, ShoppingBag, Sparkles, Truck } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Briefcase, Check, Gift, Hammer, Heart, MessageCircle, Minus, PenLine, Plus, Ruler, Scissors, ShoppingBag, Sparkles, Truck, User, Users, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -65,7 +65,7 @@ function Header({ count, onList }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
         <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
-          {[['#koleksi', 'Koleksi'], ['#custom', 'Custom'], ['#proses', 'Proses'], ['#soalan', 'Soalan']].map(([h, l]) => <a key={h} href={h} className="transition hover:text-foreground">{l}</a>)}
+          {[['#koleksi', 'Koleksi'], ['#hadiah', 'Hadiah'], ['#custom', 'Custom'], ['#soalan', 'Soalan']].map(([h, l]) => <a key={h} href={h} className="transition hover:text-foreground">{l}</a>)}
         </nav>
         <Button variant="outline" onClick={onList} className="relative">
           <ShoppingBag />Pilihan<span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] leading-5 text-primary-foreground">{count}</span>
@@ -80,21 +80,21 @@ function Hero() {
   return (
     <section id="top" className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1fr_1.05fr] md:pb-24 md:pt-16">
       <div>
-        <Badge variant="secondary" className="rise mb-5 rounded-full px-3 py-1"><Sparkles />Craft kulit · Gaya denim</Badge>
-        <h1 className="rise d1 text-[42px] font-extrabold leading-[1.02] tracking-tight md:text-[64px]">Wallet kulit, dibuat <span className="text-primary">dengan tangan.</span></h1>
-        <p className="rise d2 mt-5 max-w-md text-[17px] leading-relaxed text-muted-foreground">Pilih model, warna kulit dan benang. Boleh ukir nama. Tempah terus di WhatsApp.</p>
+        <Badge variant="secondary" className="rise mb-5 rounded-full px-3 py-1"><Sparkles />Handmade · Gaya denim · Pos seluruh Malaysia</Badge>
+        <h1 className="rise d1 text-[42px] font-extrabold leading-[1.02] tracking-tight md:text-[64px]">Wallet kulit yang ada <span className="text-primary">nama anda.</span></h1>
+        <p className="rise d2 mt-5 max-w-md text-[17px] leading-relaxed text-muted-foreground">Dijahit tangan, gaya denim. Anda pilih warna kulit dan benang, kami ukir nama. Tempah terus di WhatsApp, tak perlu daftar akaun.</p>
         <div className="rise d3 mt-8 flex flex-wrap gap-3">
           <Button size="lg" asChild><a href="#koleksi">Tengok koleksi<ArrowRight /></a></Button>
           <Button size="lg" variant="outline" asChild><a href="#custom">Custom sendiri</a></Button>
         </div>
         <div className="rise d3 mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-          {['Ukir nama', 'Pilih warna', 'Pos seluruh Malaysia'].map((t) => <span key={t} className="flex items-center gap-1.5"><Check className="size-4 text-primary" />{t}</span>)}
+          {['Ukir nama', 'Pilih warna kulit & benang', 'Boleh minta video produk dulu'].map((t) => <span key={t} className="flex items-center gap-1.5"><Check className="size-4 text-primary" />{t}</span>)}
         </div>
       </div>
       <div className="rise d2 relative">
         <div className="grid grid-cols-5 grid-rows-6 gap-3 md:h-[540px]">
           <div className="col-span-3 row-span-6 overflow-hidden rounded-2xl bg-muted">
-            <Photo eager id="33109351" alt="Wallet kulit coklat atas fabrik denim gelap" className="h-full w-full object-cover transition duration-[1.2s] hover:scale-105" />
+            <Photo eager id="33109351" alt="Wallet kulit handmade warna coklat atas permukaan kulit hitam" className="h-full w-full object-cover transition duration-[1.2s] hover:scale-105" />
           </div>
           <div className="col-span-2 row-span-3 overflow-hidden rounded-2xl bg-muted">
             <Photo eager id="40731344" sizes="25vw" alt="Jahitan pada fabrik denim" className="h-full w-full object-cover" />
@@ -137,8 +137,8 @@ function Catalogue({ onOpen, onQuick }) {
       <div className="reveal flex flex-wrap items-end justify-between gap-5">
         <div>
           <Eyebrow>Koleksi</Eyebrow>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-[42px]">Pilih yang kena dengan gaya anda</h2>
-          <p className="mt-2 max-w-lg text-muted-foreground">Tekan produk untuk pilih warna dan ukir nama. Semua masuk "Pilihan", lepas tu hantar sekali di WhatsApp.</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-[42px]">Koleksi wallet kulit handmade</h2>
+          <p className="mt-2 max-w-lg text-muted-foreground">Bifold, long wallet, card holder dan keychain. Tekan produk untuk pilih warna dan ukir nama, semua masuk "Pilihan", lepas tu hantar sekali di WhatsApp.</p>
         </div>
       </div>
       <ToggleGroup type="single" value={cat} onValueChange={(v) => v && setCat(v)} className="no-scrollbar reveal -mx-5 mt-8 w-auto max-w-[100vw] overflow-x-auto px-5">
@@ -156,6 +156,7 @@ function Catalogue({ onOpen, onQuick }) {
               <div className="min-w-0">
                 <h3 className="truncate font-semibold">{p.name}</h3>
                 <p className="text-sm text-muted-foreground">{p.cat} · <span className="font-medium text-foreground">RM__</span></p>
+                <p className="mt-0.5 line-clamp-2 hidden text-xs text-muted-foreground md:block">{p.desc}</p>
               </div>
               <Button size="icon" variant="outline" className="shrink-0 rounded-full" onClick={() => onQuick(p)} aria-label={`Tambah ${p.name}`}><Plus /></Button>
             </div>
@@ -212,6 +213,63 @@ function ProductDialog({ id, onClose, onAdd }) {
         </DialogContent>
       )}
     </Dialog>
+  )
+}
+
+/* ---------- why leather (hook) ---------- */
+function Why() {
+  const pts = [
+    [Sparkles, 'Makin lama, makin cantik', 'Kulit berubah warna ikut cara anda pakai. Lepas setahun, wallet anda takkan sama dengan orang lain.'],
+    [PenLine, 'Ada nama sendiri', 'Ukir nama atau inisial. Jadi barang peribadi, bukan barang pasar malam.'],
+    [Scissors, 'Dibuat satu persatu', 'Dipotong, dijahit dan dikemaskan dengan tangan. Bukan keluar kilang beribu-ribu.'],
+    [Video, 'Tengok dulu, baru bayar', 'Minta gambar atau video produk sebenar dalam WhatsApp sebelum anda confirm.'],
+  ]
+  return (
+    <section aria-labelledby="why-h" className="border-y bg-muted/40">
+      <div className="mx-auto max-w-6xl px-5 py-16">
+        <div className="reveal max-w-2xl"><Eyebrow>Kenapa wallet kulit handmade</Eyebrow><h2 id="why-h" className="mt-2 text-3xl font-extrabold tracking-tight md:text-[40px]">Wallet murah rosak dalam setahun. Yang ni makin cantik.</h2></div>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {pts.map(([I, t, d], i) => (
+            <Card key={t} style={{ '--d': `${i * 0.08}s` }} className="reveal gap-3 py-5 shadow-none transition hover:-translate-y-1 hover:shadow-md">
+              <CardContent className="px-5">
+                <span className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground"><I className="size-5" /></span>
+                <h3 className="mt-4 font-semibold">{t}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{d}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- gift finder (hook) ---------- */
+function GiftFor() {
+  const who = [
+    [Heart, 'Suami', 'Wallet dengan nama dia. Hadiah anniversary atau birthday.', 'Denim Bifold', 'Salam, saya cari hadiah untuk suami. Saya minat Denim Bifold, ukir nama: '],
+    [User, 'Ayah', 'Long wallet kemas untuk Hari Bapa atau Hari Raya.', 'Long Wallet', 'Salam, saya cari hadiah untuk ayah. Saya minat Long Wallet, ukir nama: '],
+    [Gift, 'Kawan', 'Card holder atau keychain. Kecil, tapi orang simpan lama.', 'Slim Card / Key Fob', 'Salam, saya cari hadiah untuk kawan. Bajet saya lebih kurang: RM'],
+    [Briefcase, 'Team & company', 'Door gift atau hadiah staf, setiap satu ukir nama masing-masing.', 'Tempahan banyak', 'Salam, saya nak tempah hadiah untuk team/company. Kuantiti: '],
+  ]
+  return (
+    <section id="hadiah" aria-labelledby="gift-h" className="mx-auto max-w-6xl px-5 pb-20">
+      <div className="reveal flex flex-wrap items-end justify-between gap-4">
+        <div><Eyebrow>Cari hadiah</Eyebrow><h2 id="gift-h" className="mt-2 text-3xl font-extrabold tracking-tight md:text-[40px]">Hadiah untuk siapa?</h2></div>
+        <p className="max-w-sm text-sm text-muted-foreground">Tekan satu, WhatsApp terus terbuka dengan mesej siap. Kami cadangkan model ikut bajet anda.</p>
+      </div>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {who.map(([I, t, d, pick, msg], i) => (
+          <a key={t} href={wa(msg)} target="_blank" rel="noopener" style={{ '--d': `${i * 0.08}s` }}
+            className="reveal group flex flex-col rounded-xl border p-5 transition hover:-translate-y-1 hover:border-primary hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none">
+            <span className="grid size-10 place-items-center rounded-full bg-accent text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><I className="size-5" /></span>
+            <h3 className="mt-4 text-lg font-bold">{t}</h3>
+            <p className="mt-1 flex-1 text-sm text-muted-foreground">{d}</p>
+            <p className="mt-4 flex items-center justify-between text-sm font-semibold text-primary">{pick}<ArrowUpRight className="size-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></p>
+          </a>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -306,6 +364,7 @@ function Faq() {
   return (
     <section id="soalan" className="mx-auto max-w-3xl px-5 pb-20">
       <div className="reveal text-center"><Eyebrow>Soalan</Eyebrow><h2 className="mt-2 text-3xl font-extrabold tracking-tight">Soalan biasa</h2></div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: q.filter(([, x]) => !x.includes('[')).map(([n, x]) => ({ '@type': 'Question', name: n, acceptedAnswer: { '@type': 'Answer', text: x } })) }) }} />
       <Accordion type="single" collapsible className="reveal mt-8 rounded-xl border px-5">
         {q.map(([t, a]) => <AccordionItem key={t} value={t}><AccordionTrigger className="text-base">{t}</AccordionTrigger><AccordionContent className="text-muted-foreground">{a}</AccordionContent></AccordionItem>)}
       </Accordion>
@@ -327,6 +386,7 @@ function Footer() {
         <Separator className="my-8" />
         <div className="flex flex-col justify-between gap-3 text-sm text-muted-foreground md:flex-row">
           <Logo />
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">{[['#koleksi', 'Koleksi'], ['#hadiah', 'Hadiah'], ['#custom', 'Custom'], ['#soalan', 'Soalan']].map(([h, l]) => <a key={h} href={h} className="hover:text-foreground">{l}</a>)}</nav>
           <p>© {new Date().getFullYear()} {BRAND.name}. Gambar contoh: Pexels.</p>
         </div>
       </div>
@@ -391,7 +451,9 @@ export default function App() {
       <main>
         <Hero />
         <Strip />
+        <Why />
         <Catalogue onOpen={setPid} onQuick={(p) => add({ id: p.id, leather: 'tan', thread: 'gold', initials: '', qty: 1 })} />
+        <GiftFor />
         <Custom />
         <Process />
         <Banner />

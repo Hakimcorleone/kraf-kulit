@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hakimcorleone.github.io/kraf-kulit/sitemap.xml
