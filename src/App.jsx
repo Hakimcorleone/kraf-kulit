@@ -53,7 +53,7 @@ function Logo() {
   return (
     <a href="#top" className="flex items-center gap-2" aria-label={BRAND.name}>
       <span className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground"><Scissors className="size-4 -rotate-45" /></span>
-      <span className="text-[15px] font-bold tracking-tight">{BRAND.name}</span>
+      <span className="leading-none"><span className="block text-[15px] font-bold tracking-tight">{BRAND.name}</span><span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[.18em] text-tan">{BRAND.tagline}</span></span>
     </a>
   )
 }
@@ -80,7 +80,7 @@ function Hero() {
   return (
     <section id="top" className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1fr_1.05fr] md:pb-24 md:pt-16">
       <div>
-        <Badge variant="secondary" className="rise mb-5 rounded-full px-3 py-1"><Sparkles />Handmade · Gaya denim · Pos seluruh Malaysia</Badge>
+        <Badge variant="secondary" className="rise mb-5 rounded-full px-3 py-1"><Sparkles />{BRAND.tagline} · Handmade · Pos seluruh Malaysia</Badge>
         <h1 className="rise d1 text-[42px] font-extrabold leading-[1.02] tracking-tight md:text-[64px]">Wallet kulit yang ada <span className="text-primary">nama anda.</span></h1>
         <p className="rise d2 mt-5 max-w-md text-[17px] leading-relaxed text-muted-foreground">Dijahit tangan, gaya denim. Anda pilih warna kulit dan benang, kami ukir nama. Tempah terus di WhatsApp, tak perlu daftar akaun.</p>
         <div className="rise d3 mt-8 flex flex-wrap gap-3">

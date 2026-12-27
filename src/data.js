@@ -1,10 +1,10 @@
 // SAMPLE catalogue. Photos are Pexels stock (free licence) until the owner's own photos arrive.
 // Prices show RM__ until confirmed.
 export const BRAND = {
-  name: '[Nama Brand]',
+  name: 'Qi’s Made',
   wa: '601137448422',
   waText: '011-3744 8422',
-  area: '[Lokasi workshop]',
+  area: 'Machang, Kelantan', tagline: 'Made in Mache',
   leadTime: '[__] hari bekerja',
 }
 
