@@ -1,24 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, Hammer, MessageCircle, Minus, Plus, Ruler, Scissors, ShoppingBag, Sparkles, X } from 'lucide-react'
-import { BRAND, CATS, LEATHERS, PRODUCTS, THREADS, bagMessage, leather, product, thread, wa } from './data'
-import { Wallet } from './Wallet'
+import { ArrowRight, ArrowUpRight, Check, Hammer, MessageCircle, Minus, Plus, Ruler, Scissors, ShoppingBag, Sparkles, Truck } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cn } from '@/lib/utils'
+import { BRAND, CATS, LEATHERS, PRODUCTS, THREADS, img, leather, listMessage, product, thread, wa } from './data'
 
-const cn = (...a) => a.filter(Boolean).join(' ')
-
-/* ---------------- state: pilihan (enquiry list) ---------------- */
-function useBag() {
-  const [items, setItems] = useState(() => { try { return JSON.parse(localStorage.getItem('kk-bag') || '[]') } catch { return [] } })
-  useEffect(() => { localStorage.setItem('kk-bag', JSON.stringify(items)) }, [items])
-  const add = (it) => setItems((xs) => {
-    const k = (x) => `${x.id}|${x.leather}|${x.thread}|${x.initials}`
-    const i = xs.findIndex((x) => k(x) === k(it))
-    if (i < 0) return [...xs, it]
-    const c = [...xs]; c[i] = { ...c[i], qty: c[i].qty + it.qty }; return c
-  })
-  const setQty = (i, q) => setItems((xs) => q <= 0 ? xs.filter((_, j) => j !== i) : xs.map((x, j) => j === i ? { ...x, qty: q } : x))
-  return { items, add, setQty, clear: () => setItems([]) }
+/* ---------- hooks ---------- */
+function useList() {
+  const [items, setItems] = useState(() => { try { return JSON.parse(localStorage.getItem('kk-list') || '[]') } catch { return [] } })
+  useEffect(() => { localStorage.setItem('kk-list', JSON.stringify(items)) }, [items])
+  const key = (x) => `${x.id}|${x.leather}|${x.thread}|${x.initials}`
+  return {
+    items,
+    add: (it) => setItems((xs) => { const i = xs.findIndex((x) => key(x) === key(it)); if (i < 0) return [...xs, it]; const c = [...xs]; c[i] = { ...c[i], qty: c[i].qty + it.qty }; return c }),
+    setQty: (i, q) => setItems((xs) => (q <= 0 ? xs.filter((_, j) => j !== i) : xs.map((x, j) => (j === i ? { ...x, qty: q } : x)))),
+  }
 }
-
 function useReveal() {
   useEffect(() => {
     const chk = () => document.querySelectorAll('.reveal:not(.in)').forEach((el) => { if (el.getBoundingClientRect().top < innerHeight * 0.92) el.classList.add('in') })
@@ -28,419 +33,378 @@ function useReveal() {
   })
 }
 
-/* ---------------- small UI ---------------- */
-const Btn = ({ as = 'button', variant = 'dark', className, ...p }) => {
-  const C = as
-  const v = {
-    dark: 'bg-ink text-paper hover:bg-hide',
-    tan: 'bg-saddle text-paper hover:bg-tan',
-    wa: 'bg-[#25D366] text-ink hover:brightness-95',
-    ghost: 'border border-ink/25 text-ink hover:border-ink hover:bg-ink/5',
-    ghostLight: 'border border-paper/30 text-paper hover:border-paper hover:bg-paper/10',
-  }[variant]
-  return <C className={cn('inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[14px] font-semibold tracking-wide transition active:scale-[.98] [&_svg]:size-4', v, className)} {...p} />
-}
-const Eyebrow = ({ children, light }) => <p className={cn('font-mono text-[11.5px] font-bold uppercase tracking-[.22em]', light ? 'text-thread' : 'text-saddle')}>{children}</p>
-const Swatch = ({ hex, on, onClick, label }) => (
-  <button type="button" onClick={onClick} aria-label={label} aria-pressed={on} title={label}
-    className={cn('size-9 rounded-full ring-offset-2 ring-offset-paper transition hover:scale-110', on ? 'ring-2 ring-ink' : 'ring-1 ring-ink/15')} style={{ background: hex }} />
+/* ---------- bits ---------- */
+const Photo = ({ id, alt, className, sizes = '(min-width:768px) 50vw, 100vw', eager }) => (
+  <img src={img(id, 1200)} srcSet={`${img(id, 600)} 600w, ${img(id, 1200)} 1200w`} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className={className} />
+)
+const Eyebrow = ({ children, className }) => <p className={cn('text-xs font-semibold uppercase tracking-[.16em] text-tan', className)}>{children}</p>
+const Swatches = ({ list, value, onChange }) => (
+  <div className="flex flex-wrap gap-2">
+    {list.map((x) => (
+      <button key={x.id} type="button" onClick={() => onChange(x.id)} aria-pressed={value === x.id} title={x.name}
+        className={cn('flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-medium transition', value === x.id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'hover:bg-accent')}>
+        <span className="size-4 rounded-full ring-1 ring-black/10" style={{ background: x.hex }} />{x.name}
+      </button>
+    ))}
+  </div>
 )
 
-function Logo({ light }) {
+function Logo() {
   return (
-    <a href="#top" className="flex items-center gap-2.5" aria-label={BRAND.name}>
-      <span className="stitch grid size-10 place-items-center rounded-lg bg-saddle text-kraft"><Scissors className="size-4.5 -rotate-45" /></span>
-      <span className={cn('font-display text-[19px] font-semibold leading-none', light ? 'text-paper' : 'text-ink')}>{BRAND.name}<span className="mt-1 block font-mono text-[9.5px] font-bold uppercase tracking-[.25em] opacity-60">Leather craft</span></span>
+    <a href="#top" className="flex items-center gap-2" aria-label={BRAND.name}>
+      <span className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground"><Scissors className="size-4 -rotate-45" /></span>
+      <span className="text-[15px] font-bold tracking-tight">{BRAND.name}</span>
     </a>
   )
 }
 
-/* ---------------- header ---------------- */
-function Header({ count, onBag, bump }) {
-  const [solid, setSolid] = useState(false)
-  useEffect(() => { const f = () => setSolid(scrollY > 40); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f) }, [])
+/* ---------- header ---------- */
+function Header({ count, onList }) {
   return (
-    <header className={cn('fixed inset-x-0 top-0 z-40 transition-all duration-500', solid ? 'bg-paper/92 py-2 shadow-[0_10px_30px_-20px_rgb(27_20_16/.5)] backdrop-blur' : 'py-4')}>
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5">
-        <Logo light={!solid} />
-        <nav className={cn('hidden items-center gap-8 text-[13.5px] font-semibold md:flex', solid ? 'text-ink/70' : 'text-paper/80')}>
-          {[['#koleksi', 'Koleksi'], ['#custom', 'Custom'], ['#proses', 'Proses'], ['#soalan', 'Soalan']].map(([h, l]) => <a key={h} href={h} className="transition hover:opacity-60">{l}</a>)}
+    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+        <Logo />
+        <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
+          {[['#koleksi', 'Koleksi'], ['#custom', 'Custom'], ['#proses', 'Proses'], ['#soalan', 'Soalan']].map(([h, l]) => <a key={h} href={h} className="transition hover:text-foreground">{l}</a>)}
         </nav>
-        <button onClick={onBag} className={cn('relative flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold transition', solid ? 'bg-ink text-paper' : 'bg-paper text-ink')}>
-          <ShoppingBag className="size-4" /><span className="hidden sm:inline">Pilihan saya</span>
-          <span key={bump} className={cn('grid min-w-5 place-items-center rounded-full bg-saddle px-1.5 text-[11px] leading-5 text-paper', bump && 'bump')}>{count}</span>
-        </button>
+        <Button variant="outline" onClick={onList} className="relative">
+          <ShoppingBag />Pilihan<span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] leading-5 text-primary-foreground">{count}</span>
+        </Button>
       </div>
     </header>
   )
 }
 
-/* ---------------- hero ---------------- */
+/* ---------- hero ---------- */
 function Hero() {
   return (
-    <section id="top" className="denim relative overflow-hidden pb-24 pt-32 text-paper md:pb-32 md:pt-40">
-      {/* leather tag swinging */}
-      <div aria-hidden className="tagswing absolute right-[8%] top-0 hidden md:block">
-        <div className="mx-auto h-20 w-px bg-kraft/40" />
-        <div className="stitch rounded-md bg-kraft px-4 py-5 text-center text-ink shadow-xl">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[.2em] text-saddle">Handmade</p>
-          <p className="font-display text-[22px] font-bold leading-none">Craft</p>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[.2em]">Kulit</p>
+    <section id="top" className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1fr_1.05fr] md:pb-24 md:pt-16">
+      <div>
+        <Badge variant="secondary" className="rise mb-5 rounded-full px-3 py-1"><Sparkles />Craft kulit · Gaya denim</Badge>
+        <h1 className="rise d1 text-[42px] font-extrabold leading-[1.02] tracking-tight md:text-[64px]">Wallet kulit, dibuat <span className="text-primary">dengan tangan.</span></h1>
+        <p className="rise d2 mt-5 max-w-md text-[17px] leading-relaxed text-muted-foreground">Pilih model, warna kulit dan benang. Boleh ukir nama. Tempah terus di WhatsApp.</p>
+        <div className="rise d3 mt-8 flex flex-wrap gap-3">
+          <Button size="lg" asChild><a href="#koleksi">Tengok koleksi<ArrowRight /></a></Button>
+          <Button size="lg" variant="outline" asChild><a href="#custom">Custom sendiri</a></Button>
+        </div>
+        <div className="rise d3 mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          {['Ukir nama', 'Pilih warna', 'Pos seluruh Malaysia'].map((t) => <span key={t} className="flex items-center gap-1.5"><Check className="size-4 text-primary" />{t}</span>)}
         </div>
       </div>
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 md:grid-cols-[1.05fr_.95fr]">
-        <div>
-          <div className="rise"><Eyebrow light>Craft kulit · Gaya denim</Eyebrow></div>
-          <h1 className="rise d1 mt-5 font-display text-[46px] font-semibold leading-[.98] tracking-tight md:text-[76px]">
-            Wallet kulit yang <em className="font-normal text-thread">makin lama</em>, makin cantik.
-          </h1>
-          <p className="rise d2 mt-6 max-w-md text-[16.5px] leading-relaxed text-paper/75">Dibuat dengan tangan, satu persatu. Pilih model, warna kulit dan benang, ukir nama anda. Tempah terus di WhatsApp.</p>
-          <div className="rise d3 mt-9 flex flex-wrap gap-3">
-            <Btn as="a" href="#koleksi" variant="tan" className="group">Tengok koleksi<ArrowRight className="transition group-hover:translate-x-1" /></Btn>
-            <Btn as="a" href="#custom" variant="ghostLight">Design sendiri</Btn>
+      <div className="rise d2 relative">
+        <div className="grid grid-cols-5 grid-rows-6 gap-3 md:h-[540px]">
+          <div className="col-span-3 row-span-6 overflow-hidden rounded-2xl bg-muted">
+            <Photo eager id="33109351" alt="Wallet kulit coklat atas fabrik denim gelap" className="h-full w-full object-cover transition duration-[1.2s] hover:scale-105" />
           </div>
-          <div className="rise d4 mt-12 flex flex-wrap gap-x-8 gap-y-3 font-mono text-[11.5px] font-bold uppercase tracking-[.14em] text-paper/60">
-            <span className="flex items-center gap-2"><Check className="size-3.5 text-thread" />Ukir nama</span>
-            <span className="flex items-center gap-2"><Check className="size-3.5 text-thread" />Pilih warna</span>
-            <span className="flex items-center gap-2"><Check className="size-3.5 text-thread" />Hadiah siap bungkus</span>
+          <div className="col-span-2 row-span-3 overflow-hidden rounded-2xl bg-muted">
+            <Photo eager id="40731344" sizes="25vw" alt="Jahitan pada fabrik denim" className="h-full w-full object-cover" />
+          </div>
+          <div className="col-span-2 row-span-3 overflow-hidden rounded-2xl bg-muted">
+            <Photo eager id="37326704" sizes="25vw" alt="Card holder kulit dua tona" className="h-full w-full object-cover" />
           </div>
         </div>
-        <div className="relative h-[340px] md:h-[460px]">
-          <div className="absolute -inset-10 rounded-full bg-saddle/25 blur-3xl" />
-          <Wallet shape="denimLong" leather="choc" thread="mustard" initials="AK" className="sway2 absolute right-0 top-4 w-[66%] drop-shadow-[0_30px_30px_rgba(0,0,0,.45)]" />
-          <Wallet shape="denim" leather="saddle" thread="mustard" initials="MKH" sew className="sway absolute bottom-0 left-0 w-[78%] drop-shadow-[0_34px_34px_rgba(0,0,0,.5)]" />
-        </div>
+        <Card className="absolute -bottom-6 left-4 w-56 gap-1 py-4 shadow-lg md:-left-6">
+          <CardContent className="px-4">
+            <p className="text-xs text-muted-foreground">Tempah melalui</p>
+            <p className="flex items-center gap-2 font-semibold"><MessageCircle className="size-4 text-[#25D366]" />WhatsApp</p>
+            <p className="mt-1 text-xs text-muted-foreground">Kami balas dengan harga & tarikh siap</p>
+          </CardContent>
+        </Card>
       </div>
-      {/* torn/stitched edge */}
-      <svg aria-hidden viewBox="0 0 1440 40" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-10 w-full text-paper"><path d="M0 40 V18 Q 60 6 120 18 T 240 18 T 360 18 T 480 18 T 600 18 T 720 18 T 840 18 T 960 18 T 1080 18 T 1200 18 T 1320 18 T 1440 18 V40 Z" fill="currentColor" /><path d="M0 26 H1440" stroke="#e4b363" strokeWidth="2" strokeDasharray="10 8" opacity=".7" /></svg>
     </section>
   )
 }
 
-function Marquee() {
-  const w = ['Buatan tangan', 'Ukir nama free', 'Gaya denim', 'Benang tebal', 'Rivet tembaga', 'Custom warna', 'Hadiah lelaki']
+/* ---------- denim strip ---------- */
+function Strip() {
+  const w = ['Buatan tangan', 'Ukir nama', 'Gaya denim', 'Benang tebal', 'Custom warna', 'Hadiah lelaki']
   const row = [...w, ...w]
   return (
-    <div className="overflow-hidden border-b border-ink/10 bg-paper py-5" aria-hidden>
-      <div className="marquee flex w-max">{[0, 1].map((k) => <div key={k} className="flex">{row.map((x, i) => <span key={i} className="flex items-center gap-6 px-6 font-display text-[22px] italic text-ink/80">{x}<Scissors className="size-4 text-saddle" /></span>)}</div>)}</div>
+    <div className="relative overflow-hidden bg-primary py-4 text-primary-foreground" aria-hidden>
+      <div className="stitch-line absolute inset-x-0 top-1.5 opacity-70" />
+      <div className="marquee flex w-max">{[0, 1].map((k) => <div key={k} className="flex">{row.map((x, i) => <span key={i} className="flex items-center gap-5 px-5 text-sm font-semibold uppercase tracking-[.14em]">{x}<span className="size-1.5 rounded-full bg-thread" /></span>)}</div>)}</div>
+      <div className="stitch-line absolute inset-x-0 bottom-0.5 opacity-70" />
     </div>
   )
 }
 
-/* ---------------- catalogue ---------------- */
+/* ---------- catalogue ---------- */
 function Catalogue({ onOpen, onQuick }) {
   const [cat, setCat] = useState('Semua')
   const list = PRODUCTS.filter((p) => cat === 'Semua' || p.cat === cat)
   return (
-    <section id="koleksi" className="mx-auto max-w-6xl px-5 py-20 md:py-28">
-      <div className="reveal flex flex-wrap items-end justify-between gap-6">
+    <section id="koleksi" className="mx-auto max-w-6xl px-5 py-20">
+      <div className="reveal flex flex-wrap items-end justify-between gap-5">
         <div>
           <Eyebrow>Koleksi</Eyebrow>
-          <h2 className="mt-3 font-display text-[38px] font-semibold leading-tight tracking-tight md:text-[54px]">Pilih yang <em className="font-normal text-saddle">kena dengan gaya</em> anda</h2>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-[42px]">Pilih yang kena dengan gaya anda</h2>
+          <p className="mt-2 max-w-lg text-muted-foreground">Tekan produk untuk pilih warna dan ukir nama. Semua masuk "Pilihan", lepas tu hantar sekali di WhatsApp.</p>
         </div>
-        <p className="max-w-xs text-[14px] text-ink/60">Tekan produk untuk pilih warna dan ukir nama. Semua masuk ke "Pilihan saya", lepas tu hantar sekali di WhatsApp.</p>
       </div>
-      <div className="no-scrollbar reveal -mx-5 mt-10 flex gap-2 overflow-x-auto px-5">
-        {CATS.map((c) => (
-          <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
-            className={cn('shrink-0 rounded-full border px-4 py-2 font-mono text-[11.5px] font-bold uppercase tracking-[.12em] transition', cat === c ? 'border-ink bg-ink text-paper' : 'border-ink/20 hover:border-ink')}>{c}</button>
-        ))}
-      </div>
-      <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
+      <ToggleGroup type="single" value={cat} onValueChange={(v) => v && setCat(v)} className="no-scrollbar reveal -mx-5 mt-8 w-auto max-w-[100vw] overflow-x-auto px-5">
+        {CATS.map((c) => <ToggleGroupItem key={c} value={c}>{c}</ToggleGroupItem>)}
+      </ToggleGroup>
+      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-6">
         {list.map((p, i) => (
-          <article key={p.id} style={{ '--d': `${(i % 4) * 0.08}s` }} className="reveal group">
-            <button onClick={() => onOpen(p.id)} className="lift relative block aspect-[4/5] w-full overflow-hidden rounded-2xl bg-kraft text-left">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgb(255_255_255/.55),transparent_60%)]" />
-              <Wallet shape={p.shape} leather={p.leather} thread={p.thread} className="absolute inset-x-[8%] top-[16%] w-[84%] transition duration-700 group-hover:-translate-y-2 group-hover:rotate-[-3deg]" />
-              {p.tag && <span className="absolute left-3 top-3 rounded-full bg-ink px-2.5 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[.14em] text-paper">{p.tag}</span>}
-              <span className="absolute bottom-3 left-3 flex gap-1">{LEATHERS.slice(0, 4).map((l) => <i key={l.id} className="size-3 rounded-full ring-1 ring-ink/20" style={{ background: l.hex }} />)}</span>
+          <article key={p.id} style={{ '--d': `${(i % 3) * 0.08}s` }} className="reveal group">
+            <button onClick={() => onOpen(p.id)} className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted text-left">
+              <Photo id={p.photo} sizes="(min-width:768px) 33vw, 50vw" alt={p.name} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.05]" />
+              {p.tag && <Badge className="absolute left-3 top-3">{p.tag}</Badge>}
+              <span className="absolute inset-x-3 bottom-3 hidden translate-y-2 items-center justify-center gap-1.5 rounded-md bg-background/95 py-2 text-sm font-medium opacity-0 shadow transition group-hover:translate-y-0 group-hover:opacity-100 md:flex">Pilih warna & ukir<ArrowUpRight className="size-4" /></span>
             </button>
-            <div className="mt-3.5 flex items-start justify-between gap-2">
-              <div>
-                <h3 className="font-display text-[19px] font-semibold leading-tight">{p.name}</h3>
-                <p className="font-mono text-[10.5px] font-bold uppercase tracking-[.12em] text-ink/50">{p.cat}</p>
+            <div className="mt-3 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="truncate font-semibold">{p.name}</h3>
+                <p className="text-sm text-muted-foreground">{p.cat} · <span className="font-medium text-foreground">RM__</span></p>
               </div>
-              <button onClick={() => onQuick(p)} aria-label={`Tambah ${p.name}`} className="grid size-10 shrink-0 place-items-center rounded-full border border-ink/20 transition hover:border-ink hover:bg-ink hover:text-paper"><Plus className="size-4" /></button>
+              <Button size="icon" variant="outline" className="shrink-0 rounded-full" onClick={() => onQuick(p)} aria-label={`Tambah ${p.name}`}><Plus /></Button>
             </div>
-            <p className="mt-1 text-[13.5px] font-semibold text-saddle">RM__</p>
           </article>
         ))}
       </div>
-      <p className="mt-10 text-center text-[12px] text-ink/45">Gambar di atas ialah lukisan contoh. Gambar produk sebenar akan dimasukkan. Harga RM__ menunggu pengesahan.</p>
+      <p className="mt-10 text-center text-xs text-muted-foreground">Gambar contoh dari Pexels. Gambar produk sebenar dan harga akan dimasukkan.</p>
     </section>
   )
 }
 
-/* ---------------- product dialog ---------------- */
+/* ---------- product dialog ---------- */
 function ProductDialog({ id, onClose, onAdd }) {
-  const p = product(id)
-  const [lt, setLt] = useState(p.leather)
-  const [th, setTh] = useState(p.thread)
-  const [ini, setIni] = useState('')
-  const [qty, setQty] = useState(1)
-  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', k); document.body.style.overflow = '' } }, [onClose])
+  const p = id ? product(id) : null
+  const [opt, setOpt] = useState({ leather: 'tan', thread: 'gold', initials: '', qty: 1 })
+  const [shot, setShot] = useState(null)
+  useEffect(() => { setOpt({ leather: 'tan', thread: 'gold', initials: '', qty: 1 }); setShot(null) }, [id])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-label={p.name}>
-      <div className="absolute inset-0 bg-ink/60 backdrop-blur-sm [animation:rise_.3s_both]" onClick={onClose} />
-      <div className="relative grid max-h-[92svh] w-full max-w-4xl overflow-auto rounded-t-3xl bg-paper md:grid-cols-2 md:rounded-3xl [animation:rise_.45s_cubic-bezier(.2,.7,.2,1)_both]">
-        <button onClick={onClose} aria-label="Tutup" className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-paper/90 shadow"><X className="size-4" /></button>
-        <div className="relative grid min-h-[300px] place-items-center bg-kraft p-8">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(255_255_255/.6),transparent_60%)]" />
-          <Wallet key={lt + th} shape={p.shape} leather={lt} thread={th} initials={ini} sew className="relative w-full max-w-[360px] drop-shadow-[0_24px_22px_rgba(27,20,16,.35)]" />
-        </div>
-        <div className="p-6 md:p-8">
-          <Eyebrow>{p.cat}</Eyebrow>
-          <h3 className="mt-2 font-display text-[34px] font-semibold leading-tight">{p.name}</h3>
-          <p className="mt-1 text-[15px] font-semibold text-saddle">RM__</p>
-          <p className="mt-3 text-[14.5px] leading-relaxed text-ink/70">{p.desc}</p>
-          <ul className="mt-4 grid grid-cols-2 gap-1.5 text-[13px] text-ink/70">{p.specs.map((s) => <li key={s} className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-saddle" />{s}</li>)}</ul>
-
-          <div className="mt-6 space-y-5 border-t border-ink/10 pt-5">
-            <div>
-              <p className="mb-2.5 text-[13px] font-semibold">Warna kulit: <span className="font-normal text-ink/60">{leather(lt).name}</span></p>
-              <div className="flex flex-wrap gap-2.5">{LEATHERS.map((l) => <Swatch key={l.id} hex={l.hex} label={l.name} on={lt === l.id} onClick={() => setLt(l.id)} />)}</div>
-            </div>
-            <div>
-              <p className="mb-2.5 text-[13px] font-semibold">Warna benang: <span className="font-normal text-ink/60">{thread(th).name}</span></p>
-              <div className="flex flex-wrap gap-2.5">{THREADS.map((t) => <Swatch key={t.id} hex={t.hex} label={t.name} on={th === t.id} onClick={() => setTh(t.id)} />)}</div>
-            </div>
-            <label className="block">
-              <span className="mb-2 block text-[13px] font-semibold">Ukir nama / inisial <span className="font-normal text-ink/50">(pilihan, max 4 huruf)</span></span>
-              <input value={ini} onChange={(e) => setIni(e.target.value.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 4))} placeholder="cth: AMIR" className="h-12 w-full rounded-xl border border-ink/20 bg-white px-4 font-mono text-[15px] uppercase tracking-[.2em] outline-none focus:border-saddle focus:ring-2 focus:ring-saddle/20" />
-            </label>
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 items-center rounded-full border border-ink/20">
-                <button onClick={() => setQty(Math.max(1, qty - 1))} className="grid size-12 place-items-center" aria-label="Kurang"><Minus className="size-4" /></button>
-                <span className="w-6 text-center font-semibold">{qty}</span>
-                <button onClick={() => setQty(qty + 1)} className="grid size-12 place-items-center" aria-label="Tambah"><Plus className="size-4" /></button>
+    <Dialog open={!!p} onOpenChange={(o) => !o && onClose()}>
+      {p && (
+        <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-4xl md:grid md:grid-cols-2">
+          <div className="bg-muted">
+            <Photo id={shot || p.photo} alt={p.name} className="aspect-square w-full object-cover md:h-full" />
+            {p.alt && (
+              <div className="flex gap-2 p-3">
+                {[p.photo, p.alt].map((x) => <button key={x} onClick={() => setShot(x)} className={cn('size-14 overflow-hidden rounded-md ring-2', (shot || p.photo) === x ? 'ring-primary' : 'ring-transparent')}><Photo id={x} sizes="60px" alt="" className="h-full w-full object-cover" /></button>)}
               </div>
-              <Btn variant="dark" className="flex-1" onClick={() => { onAdd({ id: p.id, leather: lt, thread: th, initials: ini.trim(), qty }); onClose() }}><ShoppingBag />Tambah ke pilihan</Btn>
+            )}
+          </div>
+          <div className="flex flex-col gap-5 p-6">
+            <div>
+              <Badge variant="secondary">{p.cat}</Badge>
+              <DialogTitle className="mt-3 text-2xl font-extrabold tracking-tight">{p.name}</DialogTitle>
+              <p className="mt-1 font-semibold text-primary">RM__</p>
+              <DialogDescription className="mt-2 leading-relaxed">{p.desc}</DialogDescription>
+              <ul className="mt-3 grid grid-cols-2 gap-1.5 text-sm text-muted-foreground">{p.specs.map((s) => <li key={s} className="flex gap-1.5"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{s}</li>)}</ul>
+            </div>
+            <Separator />
+            <div className="space-y-2"><Label>Warna kulit</Label><Swatches list={LEATHERS} value={opt.leather} onChange={(v) => setOpt({ ...opt, leather: v })} /></div>
+            <div className="space-y-2"><Label>Warna benang</Label><Swatches list={THREADS} value={opt.thread} onChange={(v) => setOpt({ ...opt, thread: v })} /></div>
+            <div className="space-y-2">
+              <Label htmlFor="ini">Ukir nama / inisial <span className="font-normal text-muted-foreground">(pilihan)</span></Label>
+              <Input id="ini" value={opt.initials} maxLength={10} placeholder="cth: AMIR" onChange={(e) => setOpt({ ...opt, initials: e.target.value.replace(/[^a-zA-Z0-9 .&]/g, '') })} className="h-10 uppercase tracking-widest" />
+            </div>
+            <div className="mt-auto flex items-center gap-3">
+              <div className="flex items-center rounded-md border">
+                <Button variant="ghost" size="icon" onClick={() => setOpt({ ...opt, qty: Math.max(1, opt.qty - 1) })} aria-label="Kurang"><Minus /></Button>
+                <span className="w-8 text-center text-sm font-semibold">{opt.qty}</span>
+                <Button variant="ghost" size="icon" onClick={() => setOpt({ ...opt, qty: opt.qty + 1 })} aria-label="Tambah"><Plus /></Button>
+              </div>
+              <Button size="lg" className="flex-1" onClick={() => { onAdd({ id: p.id, ...opt, initials: opt.initials.trim().toUpperCase() }); onClose() }}><ShoppingBag />Tambah ke pilihan</Button>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </DialogContent>
+      )}
+    </Dialog>
   )
 }
 
-/* ---------------- custom builder ---------------- */
-function Custom({ onAdd }) {
-  const shapes = [['denim-bifold', 'Bifold'], ['denim-long', 'Long'], ['denim-card', 'Card']]
-  const [pid, setPid] = useState('denim-bifold')
-  const [lt, setLt] = useState('saddle')
-  const [th, setTh] = useState('mustard')
-  const [ini, setIni] = useState('ABC')
-  const p = product(pid)
-  const msg = `Salam ${BRAND.name}, saya nak custom ${p.name}: kulit ${leather(lt).name}, benang ${thread(th).name.toLowerCase()}${ini ? `, ukir "${ini}"` : ''}. Boleh bagi harga?`
+/* ---------- custom ---------- */
+function Custom() {
   return (
-    <section id="custom" className="leather relative overflow-hidden py-20 text-paper md:py-28">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 md:grid-cols-2">
-        <div className="reveal order-2 md:order-1">
-          <div className="relative grid aspect-square place-items-center rounded-[32px] border border-paper/10 bg-[radial-gradient(circle_at_50%_40%,rgb(233_217_191/.18),transparent_65%)]">
-            <Wallet key={pid + lt + th} shape={p.shape} leather={lt} thread={th} initials={ini} sew className="w-[86%] drop-shadow-[0_30px_30px_rgba(0,0,0,.55)]" />
-            <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-paper/10 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[.16em] text-paper/70">Preview langsung</span>
-          </div>
+    <section id="custom" className="bg-muted/60">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-2">
+        <div className="reveal grid grid-cols-2 gap-3">
+          <Photo id="4452610" sizes="25vw" alt="Tukang memotong kulit" className="aspect-[3/4] w-full rounded-xl object-cover" />
+          <Photo id="6653239" sizes="25vw" alt="Alat kerja kulit atas kepingan kulit" className="mt-10 aspect-[3/4] w-full rounded-xl object-cover" />
         </div>
-        <div className="reveal order-1 md:order-2">
-          <Eyebrow light>Custom</Eyebrow>
-          <h2 className="mt-3 font-display text-[38px] font-semibold leading-tight md:text-[52px]">Design wallet <em className="font-normal text-thread">anda sendiri</em></h2>
-          <p className="mt-4 max-w-md text-paper/70">Tukar pilihan kat bawah, tengok wallet berubah. Suka? Hantar design tu terus ke WhatsApp.</p>
-          <div className="mt-8 space-y-6">
-            <div>
-              <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[.18em] text-paper/60">1 · Model</p>
-              <div className="flex gap-2">{shapes.map(([id, l]) => <button key={id} onClick={() => setPid(id)} className={cn('rounded-full border px-4 py-2 text-[13px] font-semibold transition', pid === id ? 'border-thread bg-thread text-ink' : 'border-paper/25 hover:border-paper')}>{l}</button>)}</div>
-            </div>
-            <div>
-              <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[.18em] text-paper/60">2 · Kulit: {leather(lt).name}</p>
-              <div className="flex flex-wrap gap-2.5 [&_button]:ring-offset-hide">{LEATHERS.map((l) => <Swatch key={l.id} hex={l.hex} label={l.name} on={lt === l.id} onClick={() => setLt(l.id)} />)}</div>
-            </div>
-            <div>
-              <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[.18em] text-paper/60">3 · Benang: {thread(th).name}</p>
-              <div className="flex flex-wrap gap-2.5 [&_button]:ring-offset-hide">{THREADS.map((t) => <Swatch key={t.id} hex={t.hex} label={t.name} on={th === t.id} onClick={() => setTh(t.id)} />)}</div>
-            </div>
-            <label className="block">
-              <span className="mb-3 block font-mono text-[11px] font-bold uppercase tracking-[.18em] text-paper/60">4 · Ukir nama</span>
-              <input value={ini} onChange={(e) => setIni(e.target.value.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 4))} className="h-12 w-full max-w-xs rounded-xl border border-paper/20 bg-paper/5 px-4 font-mono text-[15px] uppercase tracking-[.25em] text-paper outline-none focus:border-thread" />
-            </label>
+        <div className="reveal">
+          <Eyebrow>Custom</Eyebrow>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-[42px]">Nak design sendiri?</h2>
+          <p className="mt-3 max-w-md text-muted-foreground">Ada idea sendiri, saiz lain, atau nak tempah banyak untuk event dan company? Bagitau je apa yang anda nak.</p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {[['Pilih kulit & benang', 'Tan, coklat, hitam dan lain-lain'], ['Ukir nama atau logo', 'Untuk diri sendiri atau hadiah'], ['Saiz ikut keperluan', 'Kad, duit, telefon'], ['Tempahan banyak', 'Door gift, team, company']].map(([t, d]) => (
+              <Card key={t} className="gap-1 py-4 shadow-none"><CardContent className="px-4"><p className="font-semibold">{t}</p><p className="text-sm text-muted-foreground">{d}</p></CardContent></Card>
+            ))}
           </div>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Btn as="a" variant="wa" href={wa(msg)} target="_blank" rel="noopener"><MessageCircle />WhatsApp design ni</Btn>
-            <Btn variant="ghostLight" onClick={() => onAdd({ id: pid, leather: lt, thread: th, initials: ini.trim(), qty: 1 })}><Plus />Tambah ke pilihan</Btn>
-          </div>
+          <Button size="lg" variant="whatsapp" className="mt-7" asChild>
+            <a href={wa(`Salam ${BRAND.name}, saya nak tanya pasal tempahan custom. Idea saya: `)} target="_blank" rel="noopener"><MessageCircle />WhatsApp idea anda</a>
+          </Button>
         </div>
       </div>
     </section>
   )
 }
 
-/* ---------------- process ---------------- */
+/* ---------- process ---------- */
 function Process() {
   const steps = [
-    [Ruler, 'Ukur & potong', 'Kulit diukur dan dipotong ikut pola, satu persatu.'],
-    [Scissors, 'Jahit tangan', 'Benang tebal dijahit ikut lubang yang ditebuk.'],
-    [Hammer, 'Rivet & kemas', 'Rivet dipasang, tepi kulit digosok sampai licin.'],
-    [Sparkles, 'Ukir & bungkus', 'Nama diukir, wallet dibungkus siap untuk hadiah.'],
+    [Ruler, 'Ukur & potong', 'Kulit diukur dan dipotong ikut pola.'],
+    [Scissors, 'Jahit', 'Dijahit dengan benang tebal, satu persatu.'],
+    [Hammer, 'Kemas', 'Tepi digosok licin, rivet dipasang.'],
+    [Truck, 'Hantar', 'Dibungkus kemas dan dipos ke rumah anda.'],
   ]
   return (
-    <section id="proses" className="mx-auto max-w-6xl px-5 py-20 md:py-28">
-      <div className="reveal max-w-2xl"><Eyebrow>Proses</Eyebrow><h2 className="mt-3 font-display text-[38px] font-semibold leading-tight md:text-[52px]">Dari sekeping kulit, <em className="font-normal text-saddle">jadi wallet anda</em></h2></div>
-      <ol className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
-        <svg aria-hidden className="absolute left-0 top-7 hidden h-2 w-full md:block" preserveAspectRatio="none" viewBox="0 0 100 2"><path d="M0 1 H100" stroke="#784421" strokeWidth=".6" strokeDasharray="2 1.5" vectorEffect="non-scaling-stroke" /></svg>
-        {steps.map(([I, t, d], i) => (
-          <li key={t} style={{ '--d': `${i * 0.12}s` }} className="reveal group relative">
-            <span className="stitch relative grid size-14 place-items-center rounded-2xl bg-saddle text-kraft transition duration-500 group-hover:-rotate-6 group-hover:scale-110"><I className="size-6" /></span>
-            <p className="mt-5 font-mono text-[11px] font-bold uppercase tracking-[.18em] text-saddle">Langkah 0{i + 1}</p>
-            <h3 className="mt-1 font-display text-[23px] font-semibold">{t}</h3>
-            <p className="mt-1.5 text-[14px] text-ink/65">{d}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-/* ---------------- gift band ---------------- */
-function Gift() {
-  return (
-    <section className="mx-auto max-w-6xl px-5 pb-20">
-      <div className="reveal denim relative grid overflow-hidden rounded-[32px] text-paper md:grid-cols-[1.1fr_.9fr]">
-        <div className="p-8 md:p-14">
-          <Eyebrow light>Hadiah</Eyebrow>
-          <h2 className="mt-3 font-display text-[34px] font-semibold leading-tight md:text-[46px]">Hadiah yang dia <em className="font-normal text-thread">pakai hari-hari</em></h2>
-          <p className="mt-4 max-w-md text-paper/70">Untuk suami, ayah, kawan atau team pejabat. Ukir nama masing-masing. Nak tempah banyak untuk event atau company, WhatsApp kami untuk harga.</p>
-          <Btn as="a" variant="tan" className="mt-8" href={wa(`Salam ${BRAND.name}, saya nak tanya harga tempahan banyak untuk hadiah. Kuantiti: `)} target="_blank" rel="noopener"><MessageCircle />Tanya tempahan banyak</Btn>
+    <section id="proses" className="mx-auto max-w-6xl px-5 py-20">
+      <div className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-center">
+        <div className="reveal overflow-hidden rounded-2xl">
+          <Photo id="4452605" alt="Tukang kulit bekerja di workshop" className="aspect-[4/3] w-full object-cover" />
         </div>
-        <div className="relative min-h-[260px]">
-          <Wallet shape="key" leather="saddle" thread="mustard" initials="AB" className="sway absolute left-[6%] top-[8%] w-[40%]" />
-          <Wallet shape="denimCard" leather="tan" thread="mustard" initials="IZ" className="sway2 absolute bottom-[6%] right-[6%] w-[58%] drop-shadow-[0_24px_24px_rgba(0,0,0,.45)]" />
+        <div>
+          <div className="reveal"><Eyebrow>Proses</Eyebrow><h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-[42px]">Dari sekeping kulit, jadi wallet anda</h2></div>
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2">
+            {steps.map(([I, t, d], i) => (
+              <li key={t} style={{ '--d': `${i * 0.08}s` }} className="reveal flex gap-3 rounded-xl border p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary"><I className="size-5" /></span>
+                <span><span className="text-xs font-semibold text-muted-foreground">0{i + 1}</span><b className="block font-semibold">{t}</b><span className="text-sm text-muted-foreground">{d}</span></span>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>
   )
 }
 
-/* ---------------- FAQ ---------------- */
+/* ---------- denim banner ---------- */
+function Banner() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 pb-20">
+      <div className="reveal relative overflow-hidden rounded-2xl text-white">
+        <Photo id="34851013" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(18_26_48/.92),rgb(18_26_48/.55))]" />
+        <div className="stitch-line absolute inset-x-6 top-5 opacity-80" />
+        <div className="relative grid gap-6 p-8 md:grid-cols-[1.3fr_1fr] md:items-center md:p-14">
+          <div>
+            <h2 className="text-3xl font-extrabold tracking-tight md:text-[40px]">Hadiah yang orang pakai hari-hari.</h2>
+            <p className="mt-3 max-w-md text-white/75">Untuk suami, ayah, kawan atau team pejabat. Ukir nama masing-masing.</p>
+          </div>
+          <div className="flex md:justify-end">
+            <Button size="lg" variant="whatsapp" asChild><a href={wa(`Salam ${BRAND.name}, saya nak tempah untuk hadiah. Kuantiti: `)} target="_blank" rel="noopener"><MessageCircle />Tanya harga hadiah</a></Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- faq ---------- */
 function Faq() {
   const q = [
     ['Berapa lama siap?', `Biasanya ${BRAND.leadTime} selepas confirm. Untuk tempahan banyak, kami bagi tarikh dalam WhatsApp.`],
-    ['Ukir nama ada caj?', 'Akan disahkan. [Owner isi]'],
-    ['Boleh pos?', 'Boleh, seluruh Malaysia. Caj pos diberitahu dalam WhatsApp.'],
+    ['Ukir nama ada caj?', '[Owner sahkan]'],
+    ['Boleh pos?', 'Boleh, seluruh Malaysia. Caj pos kami bagitau dalam WhatsApp.'],
     ['Macam mana jaga wallet kulit?', 'Elakkan basah lama. Lap dengan kain kering, dan sapu leather balm sekali sekala. Warna kulit akan jadi lebih gelap dan cantik ikut masa.'],
-    ['Boleh tengok barang dulu?', `WhatsApp kami. Kami boleh hantar gambar atau video produk sebenar.`],
+    ['Boleh tengok barang dulu?', 'WhatsApp kami, kami boleh hantar gambar atau video produk sebenar.'],
   ]
   return (
-    <section id="soalan" className="mx-auto max-w-3xl px-5 pb-24">
-      <div className="reveal text-center"><Eyebrow>Soalan</Eyebrow><h2 className="mt-3 font-display text-[38px] font-semibold">Soalan biasa</h2></div>
-      <div className="reveal mt-10 divide-y divide-ink/10 rounded-3xl border border-ink/10 bg-white/60">
-        {q.map(([t, a]) => (
-          <details key={t} className="group p-5 md:p-6">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{t}<ChevronDown className="size-5 shrink-0 text-saddle transition group-open:rotate-180" /></summary>
-            <p className="mt-3 text-[14.5px] leading-relaxed text-ink/65">{a}</p>
-          </details>
-        ))}
-      </div>
+    <section id="soalan" className="mx-auto max-w-3xl px-5 pb-20">
+      <div className="reveal text-center"><Eyebrow>Soalan</Eyebrow><h2 className="mt-2 text-3xl font-extrabold tracking-tight">Soalan biasa</h2></div>
+      <Accordion type="single" collapsible className="reveal mt-8 rounded-xl border px-5">
+        {q.map(([t, a]) => <AccordionItem key={t} value={t}><AccordionTrigger className="text-base">{t}</AccordionTrigger><AccordionContent className="text-muted-foreground">{a}</AccordionContent></AccordionItem>)}
+      </Accordion>
     </section>
   )
 }
 
 function Footer() {
   return (
-    <footer className="leather text-paper">
-      <div className="mx-auto max-w-6xl px-5 py-16 text-center">
-        <h2 className="reveal mx-auto max-w-2xl font-display text-[38px] font-semibold leading-tight md:text-[56px]">Jom buat wallet <em className="font-normal text-thread">yang ada nama anda.</em></h2>
-        <Btn as="a" variant="wa" className="reveal mt-8" href={wa(`Salam ${BRAND.name}, saya nak tanya pasal wallet kulit.`)} target="_blank" rel="noopener"><MessageCircle />WhatsApp kami</Btn>
-        <div className="mt-14 flex flex-col items-center justify-between gap-5 border-t border-paper/10 pt-8 text-[12.5px] text-paper/50 md:flex-row">
-          <Logo light />
-          <p>{BRAND.area} · WhatsApp 011-3744 8422</p>
-          <p>© {new Date().getFullYear()} {BRAND.name}</p>
+    <footer className="border-t">
+      <div className="mx-auto max-w-6xl px-5 py-14">
+        <div className="reveal flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">Ada soalan? WhatsApp je.</h2>
+            <p className="mt-1 text-muted-foreground">{BRAND.waText} · {BRAND.area}</p>
+          </div>
+          <Button size="lg" variant="whatsapp" asChild><a href={wa(`Salam ${BRAND.name}, saya nak tanya pasal wallet kulit.`)} target="_blank" rel="noopener"><MessageCircle />WhatsApp kami</a></Button>
         </div>
-        <p className="mt-6 text-[11px] text-paper/35">Prototaip: gambar produk ialah lukisan, harga dan nama brand belum disahkan.</p>
+        <Separator className="my-8" />
+        <div className="flex flex-col justify-between gap-3 text-sm text-muted-foreground md:flex-row">
+          <Logo />
+          <p>© {new Date().getFullYear()} {BRAND.name}. Gambar contoh: Pexels.</p>
+        </div>
       </div>
     </footer>
   )
 }
 
-/* ---------------- bag drawer ---------------- */
-function Bag({ open, onClose, bag }) {
-  const total = bag.items.reduce((a, x) => a + x.qty, 0)
+/* ---------- list sheet ---------- */
+function ListSheet({ open, setOpen, list }) {
+  const total = list.items.reduce((a, x) => a + x.qty, 0)
   return (
-    <div className={cn('fixed inset-0 z-50 transition', open ? 'visible' : 'invisible')} aria-hidden={!open}>
-      <div onClick={onClose} className={cn('absolute inset-0 bg-ink/50 backdrop-blur-sm transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')} />
-      <aside className={cn('absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-paper shadow-2xl transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)]', open ? 'translate-x-0' : 'translate-x-full')} role="dialog" aria-label="Pilihan saya">
-        <div className="flex items-center justify-between border-b border-ink/10 p-5">
-          <h3 className="font-display text-[26px] font-semibold">Pilihan saya <span className="text-ink/40">({total})</span></h3>
-          <button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-ink/5" aria-label="Tutup"><X className="size-5" /></button>
-        </div>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetContent className="gap-0">
+        <SheetHeader className="border-b p-5">
+          <SheetTitle className="text-lg">Pilihan saya ({total})</SheetTitle>
+          <SheetDescription>Hantar senarai ni ke WhatsApp, kami balas dengan harga.</SheetDescription>
+        </SheetHeader>
         <div className="flex-1 overflow-auto p-5">
-          {bag.items.length === 0 ? (
-            <div className="grid place-items-center gap-3 py-16 text-center">
-              <Wallet shape="denim" leather="natural" thread="cream" className="w-40 opacity-60" />
-              <p className="font-display text-[22px]">Belum ada pilihan</p>
-              <p className="text-[13.5px] text-ink/60">Tekan + pada produk untuk tambah.</p>
-            </div>
+          {list.items.length === 0 ? (
+            <div className="grid place-items-center gap-2 py-16 text-center text-muted-foreground"><ShoppingBag className="size-8" /><p className="font-medium text-foreground">Belum ada pilihan</p><p className="text-sm">Tekan + pada produk untuk tambah.</p></div>
           ) : (
             <ul className="space-y-3">
-              {bag.items.map((it, i) => { const p = product(it.id); return (
-                <li key={i} className="flex gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-ink/5">
-                  <div className="grid w-24 shrink-0 place-items-center rounded-xl bg-kraft p-2"><Wallet shape={p.shape} leather={it.leather} thread={it.thread} initials={it.initials} /></div>
+              {list.items.map((it, i) => { const p = product(it.id); return (
+                <li key={i} className="flex gap-3 rounded-lg border p-2.5">
+                  <Photo id={p.photo} sizes="80px" alt="" className="size-20 shrink-0 rounded-md object-cover" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-[18px] font-semibold leading-tight">{p.name}</p>
-                    <p className="text-[12px] text-ink/60">{leather(it.leather).name} · benang {thread(it.thread).name.toLowerCase()}{it.initials && <> · "{it.initials}"</>}</p>
+                    <p className="font-semibold leading-tight">{p.name}</p>
+                    <p className="text-xs text-muted-foreground">Kulit {leather(it.leather).name.toLowerCase()} · benang {thread(it.thread).name.toLowerCase()}{it.initials && <> · "{it.initials}"</>}</p>
                     <div className="mt-2 flex items-center gap-1">
-                      <button onClick={() => bag.setQty(i, it.qty - 1)} className="grid size-8 place-items-center rounded-full border border-ink/15" aria-label="Kurang"><Minus className="size-3.5" /></button>
-                      <span className="w-7 text-center text-[14px] font-semibold">{it.qty}</span>
-                      <button onClick={() => bag.setQty(i, it.qty + 1)} className="grid size-8 place-items-center rounded-full border border-ink/15" aria-label="Tambah"><Plus className="size-3.5" /></button>
-                      <button onClick={() => bag.setQty(i, 0)} className="ml-auto text-[12px] text-ink/50 underline">Buang</button>
+                      <Button variant="outline" size="icon" className="size-7" onClick={() => list.setQty(i, it.qty - 1)} aria-label="Kurang"><Minus /></Button>
+                      <span className="w-7 text-center text-sm font-semibold">{it.qty}</span>
+                      <Button variant="outline" size="icon" className="size-7" onClick={() => list.setQty(i, it.qty + 1)} aria-label="Tambah"><Plus /></Button>
+                      <Button variant="link" size="sm" className="ml-auto text-muted-foreground" onClick={() => list.setQty(i, 0)}>Buang</Button>
                     </div>
                   </div>
                 </li>) })}
             </ul>
           )}
         </div>
-        <div className="space-y-2 border-t border-ink/10 p-5">
-          {bag.items.length > 0 ? (
-            <>
-              <Btn as="a" variant="wa" className="w-full" href={wa(bagMessage(bag.items))} target="_blank" rel="noopener"><MessageCircle />Hantar pilihan ke WhatsApp</Btn>
-              <p className="text-center text-[12px] text-ink/50">Kami balas dengan harga dan tarikh siap.</p>
-            </>
-          ) : <Btn as="a" href="#koleksi" onClick={onClose} variant="dark" className="w-full">Tengok koleksi</Btn>}
-        </div>
-      </aside>
-    </div>
+        <SheetFooter className="border-t p-5">
+          {list.items.length > 0
+            ? <Button size="lg" variant="whatsapp" asChild><a href={wa(listMessage(list.items))} target="_blank" rel="noopener"><MessageCircle />Hantar ke WhatsApp</a></Button>
+            : <Button size="lg" onClick={() => { setOpen(false); location.hash = 'koleksi' }}>Tengok koleksi</Button>}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   )
 }
 
-function Toast({ msg }) {
-  return <div aria-live="polite" className={cn('fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-[13.5px] font-semibold text-paper shadow-xl transition duration-300', msg ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0')}><Check className="mr-1.5 inline size-4 text-thread" />{msg}</div>
-}
-
-/* ---------------- app ---------------- */
+/* ---------- app ---------- */
 export default function App() {
-  const bag = useBag()
+  const list = useList()
   const [open, setOpen] = useState(false)
   const [pid, setPid] = useState(null)
   const [toast, setToast] = useState('')
-  const [bump, setBump] = useState(0)
   useReveal()
-  const add = (it) => { bag.add(it); setBump((b) => b + 1); setToast(`${product(it.id).name} masuk pilihan`); clearTimeout(window.__t); window.__t = setTimeout(() => setToast(''), 2200) }
-  const count = useMemo(() => bag.items.reduce((a, x) => a + x.qty, 0), [bag.items])
+  const add = (it) => { list.add(it); setToast(`${product(it.id).name} masuk pilihan`); clearTimeout(window.__t); window.__t = setTimeout(() => setToast(''), 2200) }
+  const count = useMemo(() => list.items.reduce((a, x) => a + x.qty, 0), [list.items])
   return (
-    <div className="grain">
-      <Header count={count} bump={bump} onBag={() => setOpen(true)} />
+    <>
+      <Header count={count} onList={() => setOpen(true)} />
       <main>
         <Hero />
-        <Marquee />
-        <Catalogue onOpen={setPid} onQuick={(p) => add({ id: p.id, leather: p.leather, thread: p.thread, initials: '', qty: 1 })} />
-        <Custom onAdd={add} />
+        <Strip />
+        <Catalogue onOpen={setPid} onQuick={(p) => add({ id: p.id, leather: 'tan', thread: 'gold', initials: '', qty: 1 })} />
+        <Custom />
         <Process />
-        <Gift />
+        <Banner />
         <Faq />
       </main>
       <Footer />
-      {pid && <ProductDialog id={pid} onClose={() => setPid(null)} onAdd={add} />}
-      <Bag open={open} onClose={() => setOpen(false)} bag={bag} />
-      <Toast msg={toast} />
-      <a href={wa(`Salam ${BRAND.name}, saya nak tanya pasal wallet kulit.`)} target="_blank" rel="noopener" aria-label="WhatsApp" className="fixed bottom-5 right-5 z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-ink shadow-[0_12px_28px_-8px_rgb(37_211_102/.6)] transition hover:scale-105"><MessageCircle className="size-6" /></a>
-    </div>
+      <ProductDialog id={pid} onClose={() => setPid(null)} onAdd={add} />
+      <ListSheet open={open} setOpen={setOpen} list={list} />
+      <div aria-live="polite" className={cn('fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-foreground px-4 py-2.5 text-sm font-medium text-background shadow-lg transition duration-300', toast ? 'opacity-100' : 'pointer-events-none translate-y-2 opacity-0')}>
+        <Check className="mr-1.5 inline size-4" />{toast}
+        {toast && <button className="ml-3 underline" onClick={() => setOpen(true)}>Tengok</button>}
+      </div>
+      <a href={wa(`Salam ${BRAND.name}, saya nak tanya pasal wallet kulit.`)} target="_blank" rel="noopener" aria-label="WhatsApp" className="fixed bottom-5 right-5 z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-[#06331a] shadow-lg transition hover:scale-105"><MessageCircle className="size-6" /></a>
+    </>
   )
 }
